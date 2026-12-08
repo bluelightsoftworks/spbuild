@@ -7,7 +7,7 @@ use std::{env, io};
 use crate::compiler_interfaces::common::Compiler;
 use crate::dependencies::ProjectBuildInputs;
 use crate::helpers::console::Console;
-use crate::helpers::file_tools::{filter_files, *};
+use crate::helpers::file_tools::{filter_files, find_files, list_files};
 use crate::solution::{Project, ProjectType, Solution};
 use std::process::{Command, Stdio};
 
