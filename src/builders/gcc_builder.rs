@@ -34,19 +34,12 @@ impl GccBuilder {
     ) -> Self {
         let compiled_projects = Vec::new();
 
-        let mut cpath = config_path;
-
-        if !cpath.is_file() {
-            Console::log_error("Passed config path is not a file. Guessing it must be sp.yaml");
-            cpath.push("sp.yaml");
-        }
-
         GccBuilder {
             args,
             solution,
             target_arch: target_arch.clone(),
             target_platform: target_platform.clone(),
-            config_path: cpath,
+            config_path,
             compiled_projects,
             compiler: GccCompiler::new(
                 target_arch.to_gcc_target_arch(),
@@ -60,7 +53,7 @@ impl GccBuilder {
         for project in &self.solution.projects {
             // arch check
             if !project.target_archs.contains(&self.target_arch) {
-                Console::log_fatal(
+                Console::log_fatal_and_exit(
                     format!(
                         "Project {}: does not support target architecture {:?}",
                         project.name, self.target_arch
@@ -72,7 +65,7 @@ impl GccBuilder {
 
             // plat check
             if !project.target_platforms.contains(&self.target_platform) {
-                Console::log_fatal(
+                Console::log_fatal_and_exit(
                     format!(
                         "Project {}: does not support target platform {:?}",
                         project.name, self.target_platform
@@ -116,13 +109,15 @@ impl GccBuilder {
                     exit(0)
                 }
                 Err(_) => {
-                    Console::log_fatal(">> Aborting build due to user output failure <<");
+                    Console::log_fatal_and_exit(">> Aborting build due to user output failure <<");
                 }
             }
         }
 
         if let Some(err) = override_dirs(&dirs).err() {
-            Console::log_fatal(format!("Failed to create build directories: {}", err).as_str());
+            Console::log_fatal_and_exit(
+                format!("Failed to create build directories: {}", err).as_str(),
+            );
             exit(1);
         };
 
@@ -151,18 +146,17 @@ impl GccBuilder {
         let target_string = format!("{}-{}", gcc_target_platform, gcc_target_arch);
 
         // Resolve dependencies and include dirs.
-        let inputs = match resolve_dependencies(
-            project,
-            &self.solution,
-            &self.config_path,
-            &target_string,
-        ) {
-            Ok(v) => v,
-            Err(e) => {
-                Console::log_fatal(format!("Error resolving dependencies: {}", e).as_str());
-                return Err("Error resolving dependencies: ".to_string());
-            }
-        };
+        let mut inputs =
+            match resolve_dependencies(project, &self.solution, self.config_path.parent().unwrap())
+            {
+                Ok(v) => v,
+                Err(e) => {
+                    Console::log_fatal_and_exit(
+                        format!("Error resolving dependencies: {}", e).as_str(),
+                    );
+                    return Err("Error resolving dependencies: ".to_string());
+                }
+            };
 
         // Build local deps first.
         for dep in &inputs.local_deps_in_order {
@@ -172,22 +166,29 @@ impl GccBuilder {
 
             let res = &self
                 .compiler
-                .compile_project(dep, &self.config_path, Vec::new());
+                .compile_project(dep, &self.config_path, inputs.clone());
 
             if let Err(e) = res {
-                Console::log_fatal(
+                Console::log_fatal_and_exit(
                     format!("Error compiling dependencies {}: {}", dep.name, e).as_str(),
                 );
                 return Err("Error compiling dependencies: ".to_string());
             }
 
-            let res =
-                &self
-                    .compiler
-                    .link_project(dep, &self.solution, &self.config_path, Vec::new());
+            let res = &self.compiler.link_project(
+                dep,
+                &self.solution,
+                &self.config_path,
+                &inputs.include_dirs,
+                &inputs
+                    .external_deps_in_order
+                    .iter()
+                    .flat_map(|d| d.libs.clone())
+                    .collect(),
+            );
 
             if let Err(e) = res {
-                Console::log_fatal(
+                Console::log_fatal_and_exit(
                     format!("Error linking dependencies {}: {}\n", dep.name, e).as_str(),
                 );
                 return Err("Error linking dependencies: ".to_string());
@@ -196,14 +197,19 @@ impl GccBuilder {
             self.compiled_projects.push(dep.name.clone());
         }
 
+        // Then, add external deps to include dirs
+        for ext_dep in &inputs.external_deps_in_order {
+            let includes = &ext_dep.include_paths;
+            inputs.include_dirs.extend(includes.clone());
+        }
+
         // Compile current project with resolved include dirs.
-        let res =
-            &self
-                .compiler
-                .compile_project(project, &self.config_path, inputs.include_dirs.clone());
+        let res = &self
+            .compiler
+            .compile_project(project, &self.config_path, inputs.clone());
 
         if let Err(e) = res {
-            Console::log_fatal(format!("Error compiling project: {}", e).as_str());
+            Console::log_fatal_and_exit(format!("Error compiling project: {}", e).as_str());
             return Err("Error compiling project: ".to_string());
         } else {
             Console::log_success("=== Project compiled successfully ===");
@@ -211,17 +217,47 @@ impl GccBuilder {
 
         // Link current project.
         let mut link_inputs = inputs.dep_output_dirs.clone();
+
         // Keep the project's include dirs around as well in case the linker needs them later (e.g. for -L/-l).
         // For now, gcc_builder interprets these as directories to scan for `.o` files.
-        link_inputs.extend(inputs.include_dirs.clone());
+        link_inputs.extend(inputs.include_dirs);
 
-        let res =
-            &self
-                .compiler
-                .link_project(project, &self.solution, &self.config_path, link_inputs);
+        for dep in &inputs.local_deps_in_order {
+            link_inputs.push(
+                self.config_path
+                    .parent()
+                    .unwrap()
+                    .join("build")
+                    .join(&target_string)
+                    .join("artifacts")
+                    .join(&dep.path)
+                    .canonicalize()
+                    .map_err(|e| format!("Dependency Output Path not found: {}", e))?,
+            );
+        }
+
+        // Also add the external dependencies' include dirs.
+        for ext_dep in &inputs.external_deps_in_order {
+            link_inputs.extend(ext_dep.include_paths.clone());
+        }
+
+        // And the name of the libraries for the -l flags
+        let mut external_libraries_names: Vec<String> = Vec::new();
+
+        for ext_dep in &inputs.external_deps_in_order {
+            external_libraries_names.extend(ext_dep.libs.clone());
+        }
+
+        let res = &self.compiler.link_project(
+            project,
+            &self.solution,
+            &self.config_path,
+            &link_inputs,
+            &external_libraries_names,
+        );
 
         if let Err(e) = res {
-            Console::log_fatal(format!("Error linking project: {}\n", e).as_str());
+            Console::log_fatal_and_exit(format!("Error linking project: {}\n", e).as_str());
             return Err("Error linking project: ".to_string());
         } else {
             Console::log_success("=== Project linked successfully ===");
@@ -244,7 +280,7 @@ impl GccBuilder {
                 .with_extension("exe");
 
             if let Err(e) = GccCompiler::resolve_dlls(&abs_exe_path) {
-                Console::log_fatal(format!("Error resolving DLLs: {}", e).as_str());
+                Console::log_fatal_and_exit(format!("Error resolving DLLs: {}", e).as_str());
                 return Err(("Error resolving DLLs: ".to_string() + &e).to_string());
             }
         }

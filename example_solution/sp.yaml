@@ -16,7 +16,7 @@ projects:
       - name: ProjectBeta   # a local dependencies
         version: ^2.0.0
       - name: glfw3         # an external dependencies
-        version: ~3.3.0
+        version: ~3.5.0
       #- name: libraryB        # just an example of a dependencies with another version constraint
       #  version: ~1.5.0
     additional_includes: [ ]

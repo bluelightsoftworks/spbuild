@@ -19,7 +19,7 @@ fn create_project(available_projects: &Vec<Project>) -> Project {
     match Text::new("Enter the project's name").prompt() {
         Ok(ans) => name = ans,
         Err(_) => {
-            Console::log_fatal("An unknown error occurred");
+            Console::log_fatal_and_exit("An unknown error occurred");
             exit(1)
         }
     }
@@ -35,7 +35,7 @@ fn create_project(available_projects: &Vec<Project>) -> Project {
             ptype = choice;
         }
         Err(_) => {
-            Console::log_fatal("An unknown error occurred");
+            Console::log_fatal_and_exit("An unknown error occurred");
             exit(1)
         }
     }
@@ -47,7 +47,7 @@ fn create_project(available_projects: &Vec<Project>) -> Project {
             platforms = choice;
         }
         Err(_) => {
-            Console::log_fatal("An unknown error occurred");
+            Console::log_fatal_and_exit("An unknown error occurred");
             exit(1)
         }
     }
@@ -65,7 +65,7 @@ fn create_project(available_projects: &Vec<Project>) -> Project {
             archs = choice;
         }
         Err(_) => {
-            Console::log_fatal("An unknown error occurred");
+            Console::log_fatal_and_exit("An unknown error occurred");
             exit(1)
         }
     }
@@ -93,36 +93,43 @@ fn create_project(available_projects: &Vec<Project>) -> Project {
             path_buf = PathBuf::from(path);
         }
         Err(_) => {
-            Console::log_fatal("An unknown error occurred");
+            Console::log_fatal_and_exit("An unknown error occurred");
             exit(1)
         }
     }
 
     // Dependency projects
-    match Confirm::new("Do you wish to add any dependencies from the current solution?").prompt() {
-        Ok(answer) => {
-            if answer {
-                match MultiSelect::new(
-                    "Choose the dependencies projects",
-                    available_projects.to_owned(),
-                )
-                .prompt()
-                {
-                    Ok(choices) => {
-                        for el in &choices {
-                            deps.push(el.clone().to_dependency());
+    // Only if there are other projects
+    if !available_projects.is_empty() {
+        match Confirm::new("Do you wish to add any dependencies from the current solution?")
+            .prompt()
+        {
+            Ok(answer) => {
+                if answer {
+                    match MultiSelect::new(
+                        "Choose the dependencies projects",
+                        available_projects.to_owned(),
+                    )
+                    .prompt()
+                    {
+                        Ok(choices) => {
+                            for el in &choices {
+                                deps.push(el.clone().to_dependency());
+                            }
+                        }
+                        Err(err) => {
+                            Console::log_fatal_and_exit(
+                                format!("An unknown error occurred: {}", err).as_str(),
+                            );
+                            exit(1)
                         }
                     }
-                    Err(_) => {
-                        Console::log_fatal("An unknown error occurred");
-                        exit(1)
-                    }
-                }
-            };
-        }
-        Err(_) => {
-            Console::log_fatal("An unknown error occurred");
-            exit(1)
+                };
+            }
+            Err(_) => {
+                Console::log_fatal_and_exit("An unknown error occurred");
+                exit(1)
+            }
         }
     }
 
@@ -147,9 +154,8 @@ fn write_config(sol: Solution, path: PathBuf) -> Result<(), Box<dyn std::error::
 
     for project in sol.projects {
         let project_path = Path::new(&project.path);
-        if !project_path.exists() {
-            std::fs::create_dir_all(project_path)?;
-        }
+        Console::log_verbose(format!("Writing directory {}", project_path.display()).as_str());
+        std::fs::create_dir_all(project_path)?;
     }
 
     Ok(())
@@ -161,7 +167,7 @@ pub fn init_action(args: InitArgs) {
 
     if let Some(arg_path) = args.path.clone() {
         if !arg_path.exists() {
-            Console::log_fatal(
+            Console::log_fatal_and_exit(
                 format!("The provided path does not exist: {}", arg_path.display()).as_str(),
             );
             exit(1);
@@ -179,7 +185,7 @@ pub fn init_action(args: InitArgs) {
     match Text::new("Enter the solution's name").prompt() {
         Ok(name) => solution_name = name,
         Err(_) => {
-            Console::log_fatal("An unknown error occurred");
+            Console::log_fatal_and_exit("An unknown error occurred");
             exit(1)
         }
     }
@@ -199,7 +205,7 @@ pub fn init_action(args: InitArgs) {
             }
             Ok(false) => break,
             Err(_) => {
-                Console::log_fatal("An unknown error occurred");
+                Console::log_fatal_and_exit("An unknown error occurred");
                 exit(1)
             }
         }
@@ -222,8 +228,8 @@ pub fn init_action(args: InitArgs) {
             println!(">> Aborting due to user input <<");
             exit(0);
         }
-        Err(_) => {
-            Console::log_fatal("An unknown error occurred");
+        Err(err) => {
+            Console::log_fatal_and_exit(format!("An unknown error occurred: {}", err).as_str());
             exit(1)
         }
     }
@@ -232,7 +238,9 @@ pub fn init_action(args: InitArgs) {
 
     let res = write_config(solution, _path);
     if let Err(err) = res {
-        Console::log_fatal(format!("An error occurred while writing config! {}", err).as_str());
+        Console::log_fatal_and_exit(
+            format!("An error occurred while writing config! {}", err).as_str(),
+        );
         exit(1);
     }
 }

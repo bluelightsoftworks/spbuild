@@ -78,8 +78,8 @@ fn linux_build(
         GccBuilder::new(args, config_path, solution, target_arch, target_platform);
 
     gcc_builder.build_solution().map_err(|_| {
-        Console::log_fatal("Build failed");
-        Console::log_fatal("==== Aborting build ====");
+        Console::log_fatal_and_exit("Build failed");
+        Console::log_fatal_and_exit("==== Aborting build ====");
     })?;
 
     Ok(())
@@ -98,7 +98,7 @@ pub fn build_action(args: BuildArgs) {
     let config_file_path = match config_file_check(config_path.as_path()) {
         Ok(path) => path,
         Err(err) => {
-            Console::log_fatal(format!("Failed to open file - {}", err).as_str());
+            Console::log_fatal_and_exit(format!("Failed to open file - {}", err).as_str());
             exit(1);
         }
     };
@@ -106,7 +106,7 @@ pub fn build_action(args: BuildArgs) {
     // ---- actual config object
     let config = parse_config(&config_file_path)
         .map_err(|err| {
-            Console::log_fatal(format!("Failed to parse file - {err}").as_str());
+            Console::log_fatal_and_exit(format!("Failed to parse file - {err}").as_str());
             exit(1);
         })
         .unwrap();
@@ -141,7 +141,7 @@ pub fn build_action(args: BuildArgs) {
     let target_platform: Platform = match Platform::new(trgt_platform_str.as_str()) {
         Ok(p) => p,
         Err(err) => {
-            Console::log_fatal(
+            Console::log_fatal_and_exit(
                 format!(
                     "Invalid target platform \"{}\" - \"{}\"",
                     trgt_platform_str, err
@@ -155,7 +155,7 @@ pub fn build_action(args: BuildArgs) {
     let target_arch: Architecture = match Architecture::new(trgt_arch_str.as_str()) {
         Ok(a) => a,
         Err(err) => {
-            Console::log_fatal(
+            Console::log_fatal_and_exit(
                 format!(
                     "Invalid target architecture \"{}\" - \"{}\"",
                     trgt_arch_str, err
@@ -169,7 +169,7 @@ pub fn build_action(args: BuildArgs) {
     // ---- check circular deps
     for project in &config.projects {
         if has_circular_dependency(project, &config, &mut Vec::new()) {
-            Console::log_fatal(
+            Console::log_fatal_and_exit(
                 format!("Circular dependencies detected in project {}", project.name).as_str(),
             );
             exit(1);
@@ -178,7 +178,7 @@ pub fn build_action(args: BuildArgs) {
 
     // ---- start building
     if host_platform != "linux" {
-        Console::log_fatal(
+        Console::log_fatal_and_exit(
             format!(
                 "Current host platform '{}' is not supported yet. Only Linux is supported.",
                 host_platform
@@ -192,7 +192,7 @@ pub fn build_action(args: BuildArgs) {
 
     let _ = linux_build(
         args,
-        config_path.to_path_buf(),
+        config_file_path.to_path_buf(),
         config,
         target_arch,
         target_platform,

@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::solution::{Project, Solution};
+use crate::dependencies::ProjectBuildInputs;
 
 /// This is relatively useless as of right now but will be useful once more compilers are added
 pub trait Compiler {
@@ -40,7 +41,7 @@ pub trait Compiler {
         &self,
         project: &Project,
         solution_root: &Path,
-        additional_include_directories: Vec<PathBuf>,
+        build_inputs: ProjectBuildInputs,
     ) -> Result<(), &'static str>;
 
     ///
@@ -51,6 +52,7 @@ pub trait Compiler {
     /// * `project` - The project to link.
     /// * `solution` - The solution containing the project.
     /// * `project_path` - The path to the project.
+    /// * `build_inputs` - The build inputs for the project.
     /// * `includes_paths` - Include paths for linking.
     /// # Returns
     /// * `Ok(())` if linking is successful, otherwise an error message.
@@ -60,6 +62,7 @@ pub trait Compiler {
         project: &Project,
         solution: &Solution,
         project_path: &Path,
-        includes_paths: Vec<PathBuf>,
+        includes_paths: &Vec<PathBuf>,
+        external_libraries_names: &Vec<String>,
     ) -> Result<(), &'static str>;
 }

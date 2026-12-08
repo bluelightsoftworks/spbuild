@@ -1,3 +1,5 @@
+use std::path::{Path, PathBuf};
+
 use crate::Console;
 use crate::helpers::version_tools::version_check;
 use crate::solution::{Project, Solution};
@@ -101,8 +103,12 @@ pub fn has_circular_dependency(
 ///
 /// Notes:
 /// - This is transitive: if A depends on B and B depends on C, the result for A is [C, B].
-/// - Missing local deps are ignored here (they may be external/system deps).
-pub fn resolve_local_deps(project: &Project, solution: &Solution) -> Vec<Project> {
+/// - Missing local deps are ignored here. The returned paths are the source roots of found local deps.
+pub fn resolve_local_deps(
+    project: &Project,
+    solution: &Solution,
+    solution_root: &Path,
+) -> Result<(Vec<Project>, Vec<PathBuf>), String> {
     fn visit(
         current: &Project,
         solution: &Solution,
@@ -133,8 +139,21 @@ pub fn resolve_local_deps(project: &Project, solution: &Solution) -> Vec<Project
         visiting.pop();
     }
 
-    let mut out = Vec::new();
-    let mut visiting = Vec::new();
-    visit(project, solution, &mut out, &mut visiting);
-    out
+    let mut found_dep_projects: Vec<Project> = Vec::new();
+    let mut visiting: Vec<String> = Vec::new();
+    let mut paths_out: Vec<PathBuf> = Vec::new();
+
+    visit(project, solution, &mut found_dep_projects, &mut visiting);
+
+    for dep in &found_dep_projects {
+        let abs_dep_root = solution_root.join(&dep.path).canonicalize().map_err(|e| {
+            let message = format!("Failed to locate dependency source directory: {}", e);
+            Console::log_fatal_and_exit(&message);
+            message
+        })?;
+
+        paths_out.push(abs_dep_root);
+    }
+
+    Ok((found_dep_projects, paths_out))
 }

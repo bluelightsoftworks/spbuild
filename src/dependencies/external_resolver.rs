@@ -1,19 +1,16 @@
-use crate::helpers::version_tools::{is_valid_version_string, version_check};
+use crate::helpers::version_tools::version_check;
+use crate::solution::Project;
 use pkg_config::{Config, Library};
 use std::path::{Path, PathBuf};
 
 pub fn find_external_dependency(name: &String, version: &String) -> Result<Library, String> {
     let config = Config::new();
 
-    if !is_valid_version_string(version) {
-        Err(format!(
-            "Invalid version string '{}'. Please use a valid semantic versioning format.",
-            version
-        ))?;
-    }
-
     match config.probe(name.as_str()) {
         Ok(lib) => {
+            // if found
+
+            // Check version
             if version_check(version, &lib.version) {
                 Ok(lib)
             } else {
@@ -43,7 +40,7 @@ pub fn resolve_additional_include_directories(
             format!("Adding additional include path: {}", abs_inc_path.display()).as_str(),
         );
         if !abs_inc_path.exists() {
-            Console::log_fatal(
+            Console::log_fatal_and_exit(
                 format!(
                     "Additional include path does not exist: {}",
                     abs_inc_path.display()
@@ -56,4 +53,37 @@ pub fn resolve_additional_include_directories(
     }
 
     Ok(include_dirs)
+}
+
+pub fn resolve_external_deps(project: &Project, local_deps_in_order: &[Project]) -> Vec<Library> {
+    let mut external_deps_in_order: Vec<Library> = Vec::new();
+
+    for dep in &project.dependencies {
+        if !local_deps_in_order.iter().any(|p| p.name == dep.name) {
+            // Not a local dependency, so it's an external dependency
+            match find_external_dependency(&dep.name, &dep.version) {
+                Ok(lib) => {
+                    Console::log_verbose(
+                        format!(
+                            "Found external dependency '{}' with version '{}'",
+                            dep.name, lib.version
+                        )
+                        .as_str(),
+                    );
+                    external_deps_in_order.push(lib);
+                }
+                Err(e) => {
+                    Console::log_fatal_and_exit(
+                        format!(
+                            "Failed to resolve external dependency '{}': {}",
+                            dep.name, e
+                        )
+                        .as_str(),
+                    );
+                }
+            }
+        }
+    }
+
+    external_deps_in_order
 }

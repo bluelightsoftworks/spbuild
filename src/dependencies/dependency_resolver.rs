@@ -1,8 +1,9 @@
 use crate::dependencies::external_resolver::resolve_additional_include_directories;
+use crate::dependencies::external_resolver::resolve_external_deps;
 use crate::dependencies::local_resolver::resolve_local_deps;
-use crate::helpers::console::Console;
+
 use crate::solution::{Project, Solution};
-use std::fs::create_dir_all;
+use pkg_config::Library;
 use std::path::{Path, PathBuf};
 
 /// Build inputs computed for a single project.
@@ -11,6 +12,9 @@ pub struct ProjectBuildInputs {
     /// Local projects that must be built before `project`.
     /// This is transitive and ordered so dependencies appear before dependents.
     pub local_deps_in_order: Vec<Project>,
+    /// External dependencies that must be linked when building `project`.
+    /// those are Library objects that will be used by the compiler and linker with l flags
+    pub external_deps_in_order: Vec<Library>,
     /// Include directories to pass to the compiler when compiling `project`.
     /// These are absolute or solution-root-relative paths (caller decides how to interpret).
     pub include_dirs: Vec<PathBuf>,
@@ -32,10 +36,7 @@ pub fn resolve_dependencies(
     project: &Project,
     solution: &Solution,
     solution_root: &Path,
-    target_string: &String,
 ) -> Result<ProjectBuildInputs, String> {
-    let local_deps_in_order = resolve_local_deps(project, solution);
-
     let mut include_dirs: Vec<PathBuf> = Vec::new();
     let mut dep_output_dirs: Vec<PathBuf> = Vec::new();
 
@@ -46,46 +47,26 @@ pub fn resolve_dependencies(
     )?;
     include_dirs.extend(additional_includes);
 
-    // Local dependencies roots as include dirs + dependencies output dirs for linking
-    for dep in &local_deps_in_order {
-        let dep_root = solution_root.join(&dep.path).canonicalize();
+    // Local dependency source roots are include directories; their build outputs are handled separately.
+    let (local_deps_in_order, local_dep_output_dirs) =
+        resolve_local_deps(project, solution, solution_root)?;
 
-        if dep_root.is_err() {
-            Console::log_fatal("Failed to locate dependencies source directory");
-        }
-        include_dirs.push(dep_root.unwrap());
+    // Gets include dirs from project path and solution root
+    include_dirs.extend(
+        local_deps_in_order
+            .iter()
+            .map(|p| solution_root.join(&p.path)),
+    );
 
-        // Dependency objects are placed in `<solution_root>/output/<project.target>/<dep.path>` by the compiler backend.
-        // Canonicalize so link inputs are absolute.
-        let abs_dep_output_dir = solution_root
-            .join("build")
-            .join(target_string)
-            .join(&dep.path)
-            .canonicalize();
+    // Maps local dependencies to their output directories (e.g., `.o` files) for linking
+    dep_output_dirs.extend(local_dep_output_dirs);
 
-        if abs_dep_output_dir.is_err() {
-            create_dir_all(
-                solution_root
-                    .join("build")
-                    .join(target_string)
-                    .join(&dep.path),
-            )
-            .map_err(|_| "Failed to create dependencies output directory")?;
-        }
-
-        // checks if there is still an error after creating the directories
-        let abs_dep_output_dir = solution_root
-            .join("build")
-            .join(target_string)
-            .join(&dep.path)
-            .canonicalize()
-            .map_err(|_| "Failed to create dependencies output directory")?;
-
-        dep_output_dirs.push(abs_dep_output_dir);
-    }
+    // External dependencies
+    let external_deps_in_order = resolve_external_deps(project, &local_deps_in_order);
 
     Ok(ProjectBuildInputs {
         local_deps_in_order,
+        external_deps_in_order,
         include_dirs,
         dep_output_dirs,
     })

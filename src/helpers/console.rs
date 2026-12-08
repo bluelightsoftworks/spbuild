@@ -1,3 +1,4 @@
+use std::process::exit;
 use colored::Colorize;
 use std::sync::atomic::AtomicBool;
 
@@ -33,7 +34,9 @@ pub fn set_verbose(verbose: bool) {
         eprintln!("{} > {}", "[ERROR]".red(), message);
     }
 
-    pub fn log_fatal(message: &str) {
+    // Logs a fatal error message and exits the program with a non-zero status code
+    pub fn log_fatal_and_exit(message: &str) {
         eprintln!("{} > {}", "[FATAL] \n".bold().red(), message);
+        exit(1);
     }
 }

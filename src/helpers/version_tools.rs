@@ -124,28 +124,8 @@ fn greater_than(version_a: String, version_b: String) -> bool {
     (a0, a1, a2) > (b0, b1, b2)
 }
 
-/// Checks if a string is a valid version string in the format "major.minor.patch"
-pub fn is_valid_version_string(version_string: &str) -> bool {
-    let parts = version_string.split('.').collect::<Vec<&str>>();
-
-    // 3 parts
-    if parts.len() != 3 {
-        return false;
-    }
-
-    // All integers
-    for part in parts {
-        if part.parse::<u32>().is_err() {
-            return false;
-        }
-    }
-
-    true
-}
-
 #[cfg(test)]
 mod tests {
-    use super::is_valid_version_string;
     use super::version_check;
 
     #[test]
@@ -203,15 +183,5 @@ mod tests {
         assert!(!version_check(">1", "0.9.9"));
         assert!(!version_check(">1", "1.0.0"));
         assert!(version_check(">1", "1.0.1"));
-    }
-
-    #[test]
-    fn invalid_version_strings() {
-        assert!(!is_valid_version_string("1.2"));
-        assert!(!is_valid_version_string("1.2.2.2"));
-        assert!(!is_valid_version_string("1.2.a"));
-        assert!(!is_valid_version_string("1"));
-        assert!(!is_valid_version_string("not_a_version"));
-        assert!(is_valid_version_string("1.2.3"));
     }
 }

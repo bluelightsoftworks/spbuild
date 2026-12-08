@@ -5,11 +5,11 @@ use std::io::Write;
 use std::{env, io};
 
 use crate::compiler_interfaces::common::Compiler;
+use crate::dependencies::ProjectBuildInputs;
 use crate::helpers::console::Console;
 use crate::helpers::file_tools::{filter_files, *};
-use std::process::{Command, Stdio};
-
 use crate::solution::{Project, ProjectType, Solution};
+use std::process::{Command, Stdio};
 
 pub struct GccCompiler {
     pub gcc_path: String,
@@ -275,10 +275,12 @@ impl Compiler for GccCompiler {
         &self,
         project: &Project,
         solution_root: &Path,
-        include_directories: Vec<PathBuf>,
+        build_inputs: ProjectBuildInputs,
     ) -> Result<(), &'static str> {
         let gpp_path = &self.gpp_path;
         let abs_solution_root = solution_root
+            .parent()
+            .unwrap()
             .canonicalize()
             .map_err(|_| "Failed to canonicalize solution root path")?;
 
@@ -290,7 +292,7 @@ impl Compiler for GccCompiler {
             gpp_path
         ));
 
-        let source_dir = solution_root
+        let source_dir = abs_solution_root
             .join(&project.path)
             .canonicalize()
             .map_err(|e| {
@@ -316,39 +318,43 @@ impl Compiler for GccCompiler {
         // artifacts directory is `<solution_root>/output/<platform>-<arch>/artifacts`
         // Todo: move everything to a build directory instead of output, and have output be the final artifacts.
 
-        let rel_output_dir = &abs_solution_root.join("build");
-
-        let rel_final_dir = rel_output_dir.join(&project.path);
-
-        let rel_artifacts_dir = rel_output_dir
+        let rel_output_dir = &abs_solution_root
+            .join("build")
             .join(format!("{}-{}", self.t_platform, self.t_arch))
-            .join("artifacts");
+            .join("output")
+            .join(&project.path);
 
-        if !exists(rel_output_dir).unwrap_or(false)
-            || !exists(&rel_final_dir).unwrap_or(false)
-            || !exists(&rel_artifacts_dir).unwrap_or(false)
-        {
+        let abs_artifacts_dir = &abs_solution_root
+            .join("build")
+            .join(format!("{}-{}", self.t_platform, self.t_arch))
+            .join("artifacts")
+            .join(&project.path);
+
+        if !exists(rel_output_dir).unwrap_or(false) || !exists(abs_artifacts_dir).unwrap_or(false) {
             // Creates output directory if it doesn't exist
             Console::log_verbose(&format!(
                 "Project output directory not found: {}",
                 project.path.display()
             ));
-            create_dir_all(rel_output_dir).map_err(|_| "Failed to create output directory")?;
-            create_dir_all(rel_final_dir).map_err(|_| "Failed to create final directory")?;
-            create_dir_all(rel_artifacts_dir)
-                .map_err(|_| "Failed to create artifacts directory")?;
+            create_dir_all(rel_output_dir).map_err(|e| {
+                Console::log_fatal_and_exit(&format!("Failed to create output directory: {}", e));
+                "Failed to create output directory"
+            })?;
+            create_dir_all(abs_artifacts_dir).map_err(|e| {
+                Console::log_fatal_and_exit(&format!(
+                    "Failed to create artifacts directory: {}",
+                    e
+                ));
+                "Failed to create artifacts directory"
+            })?;
         };
-
-        let abs_output_dir = rel_output_dir
-            .canonicalize()
-            .map_err(|_| "Failed to canonicalize output directory")?;
 
         let project_path_str = &project.path.to_string_lossy().into_owned();
 
         for source_file in filtered_files {
             // list_files returns paths like ./main.c relative to source_dir
 
-            let abs_source_file = solution_root
+            let abs_source_file = abs_solution_root
                 .join(project_path_str)
                 .join(&source_file)
                 .canonicalize()
@@ -357,9 +363,9 @@ impl Compiler for GccCompiler {
             let _compiled_file = self
                 .compile_file(
                     &abs_source_file,
-                    &abs_output_dir,
+                    &abs_artifacts_dir,
                     &project.path,
-                    &include_directories,
+                    &build_inputs.include_dirs,
                 )
                 .map_err(|err| format!("Error compiling project: {}", err));
         }
@@ -372,32 +378,62 @@ impl Compiler for GccCompiler {
         project: &Project,
         _solution: &Solution, // Will probably be used
         solution_root: &Path,
-        includes_paths: Vec<PathBuf>,
+        includes_paths: &Vec<PathBuf>,
+        external_libraries_names: &Vec<String>,
     ) -> Result<(), &'static str> {
         if project.project_type == ProjectType::StaticLib {
             Console::log_info("Static library project detected; skipping linking step.");
             return Ok(());
         }
 
+        let abs_solution_root = solution_root
+            .parent()
+            .unwrap()
+            .canonicalize()
+            .map_err(|_| "Failed to canonicalize solution root path")?;
+
         // Absolute path to the project's output directory containing object files.
-        let abs_project_output_path = &solution_root
+        let abs_build_path = &abs_solution_root
             .join("build")
             .join(format!("{}-{}", self.t_platform, self.t_arch))
+            .canonicalize()
+            .map_err(|e| {
+                Console::log_fatal_and_exit(&format!("Project output path not found: {}", e));
+                "Output path not found"
+            })?;
+
+        // Path to the produced files by the linker
+        let abs_output_path = abs_build_path
+            .join("output")
             .join(&project.path)
             .canonicalize()
-            .map_err(|_| "Project Output Path not found")?;
-        let files =
-            list_files(abs_project_output_path).map_err(|_| "Failed to list object files")?;
+            .map_err(|e| {
+                Console::log_fatal_and_exit(&format!("Project output path not found: {}", e));
+                "Output path not found"
+            })?;
 
-        // Project's object files
-        let mut object_files =
-            filter_files(&files, abs_project_output_path, &vec![String::from("o")]);
+        // Paths to the artifacts directory where object files are stored
+        let abs_artifacts_path = &abs_build_path
+            .join("artifacts")
+            .join(&project.path)
+            .canonicalize()
+            .map_err(|e| {
+                Console::log_fatal_and_exit(&format!("Project artifacts path not found: {}", e));
+                "Artifacts path not found"
+            })?;
+
+        Console::log_info(&format!(
+            "Project output path: {}",
+            abs_build_path.display()
+        ));
+
+        let mut object_files = find_files(abs_artifacts_path, &vec![String::from("o")]).unwrap();
 
         if object_files.is_empty() {
             Console::log_warning(
                 format!(
                     "No object files were found in directory: {}. This may be unintended behavior",
-                    abs_project_output_path.display()
+                    abs_build_path.display()
                 )
                 .as_str(),
             );
@@ -406,8 +442,8 @@ impl Compiler for GccCompiler {
 
         // Dependencies' object files
         for path in includes_paths {
-            let files = list_files(&path).map_err(|_| "Failed to list dependencies files")?;
-            let mut dep_object_files = filter_files(&files, &path, &vec![String::from("o")]);
+            let files = list_files(path).map_err(|_| "Failed to list dependencies files")?;
+            let mut dep_object_files = filter_files(&files, path, &vec![String::from("o")]);
             object_files.append(&mut dep_object_files);
         }
 
@@ -442,16 +478,22 @@ impl Compiler for GccCompiler {
 
         let mut command = Command::new(&self.gpp_path);
 
-        // For project `alpha`, output executable is at `<project_root>/output/alpha/alpha`.
-        let output_executable = abs_project_output_path.join(&project.name);
+        // For project `alpha`, output executable is at `<project_root>/build/<target>/output/alpha`.
+        let output_executable = abs_output_path.join(&project.name);
 
         Console::log_info(&format!(
             "Linking executable: {}",
             output_executable.display()
         ));
 
+        // External libraries specified by name (e.g., -l<name> flags)
+        for lib_name in external_libraries_names {
+            Console::log_verbose(&format!("Adding external library to link: -l{}", lib_name));
+            command.arg(format!("-l{}", lib_name));
+        }
+
         // Adds object files to the linker command
-        command.current_dir(abs_project_output_path);
+        command.current_dir(abs_output_path);
         for obj in &object_files {
             command.arg(obj);
         }
