@@ -25,4 +25,12 @@ strum = "0.28.0"
 strum_macros = "0.28.0"
 inquire = "0.9.5"
 pkg-config = "0.3.34"
+dependency-graph = { path = "crates/dependency-graph" }
 # Will be used for later releases twox-hash = "2.1.2"
+
+
+[workspace]
+members = [
+    "crates/dependency-graph"
+]
+resolver = "3"
