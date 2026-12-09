@@ -1,8 +1,20 @@
 #!/usr/bin/env python3
 
-import subprocess
+import os
+import re
 import shutil
+import subprocess
+import sys
 from pathlib import Path
+
+
+def safe_path(path):
+    resolved = os.path.realpath(path)
+    base_dir = os.path.realpath(os.getcwd())
+    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+        raise ValueError(f"path {path!r} is outside the allowed directory")
+    return resolved
+
 
 def find_objdump():
     """Find the objdump executable."""
@@ -20,12 +32,20 @@ def find_objdump():
 def get_dll_dependencies(file_path, objdump_cmd):
     """Get DLL dependencies using objdump."""
     try:
-        result = subprocess.run(
-            [objdump_cmd, '-p', str(file_path)],
-            capture_output=True,
-            text=True,
-            check=True
+        filename = file_path.name
+
+        if not re.match(r'^[A-Za-z0-9_.-]+$', filename):
+            print("Invalid filename", file=sys.stderr)
+            sys.exit(1)
+
+        result = subprocess.run([objdump_cmd, '-p', str(file_path)], \
+                 capture_output=True, \
+                 text=True, \
+                 check=True \
         )
+        print(result.stdout)
+
+
         # Parse objdump output for DLL Name entries
         deps = []
         for line in result.stdout.split('\n'):
@@ -77,11 +97,11 @@ def copy_dependencies(exe_path, output_dir, search_paths=None):
             '/usr/lib/gcc/x86_64-w64-mingw32',
         ]
 
-    output_dir = Path(output_dir)
+    output_dir = Path(safe_path(output_dir))
     output_dir.mkdir(parents=True, exist_ok=True)
 
     processed = set()
-    to_process = [Path(exe_path)]
+    to_process = [Path(safe_path(exe_path))]
 
     while to_process:
         current_file = to_process.pop(0)
@@ -137,7 +157,7 @@ if __name__ == "__main__":
         print("Usage: cpdll.py <path/to/executable.exe>")
         sys.exit(1)
 
-    exe_path = Path(sys.argv[1])
+    exe_path = Path(safe_path(sys.argv[1]))
 
     if not exe_path.exists():
         print(f"Error: {exe_path} not found")
