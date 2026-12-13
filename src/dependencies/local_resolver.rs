@@ -2,7 +2,8 @@ use std::path::{Path, PathBuf};
 
 use crate::Console;
 use crate::helpers::version_tools::version_check;
-use crate::solution::{Project, Solution};
+use crate::structs::project::Project;
+use crate::structs::solution::Solution;
 
 ///
 /// Finds and prints local dependencies of a given project within the solution.

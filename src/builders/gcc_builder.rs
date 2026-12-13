@@ -1,12 +1,13 @@
 use crate::BuildArgs;
+use crate::builders::filelist::CompileFileList;
 use crate::compiler_interfaces::common::Compiler;
 use crate::compiler_interfaces::gcc::GccCompiler;
 use crate::dependencies::resolve_dependencies;
 use crate::helpers::console::Console;
 use crate::helpers::file_tools::{do_dirs_exists, override_dirs};
-use crate::solution::ProjectType;
-use crate::solution::{Project, Solution};
-use crate::target::{Architecture, Platform};
+use crate::structs::project::{Project, ProjectType};
+use crate::structs::solution::Solution;
+use crate::structs::target::{Architecture, Platform};
 use inquire::Confirm;
 use std::path::PathBuf;
 use std::process::exit;
@@ -122,6 +123,10 @@ impl GccBuilder {
         };
 
         Ok(())
+    }
+
+    fn generate_build_filelists(&self) -> Result<(), CompileFileList> {
+        todo!();
     }
 
     /// Runs pre-build checks and preparation

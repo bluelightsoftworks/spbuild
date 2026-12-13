@@ -1,6 +1,4 @@
 mod config_parser;
-mod solution;
-mod target;
 
 mod compiler_interfaces {
     pub mod common {
@@ -26,8 +24,31 @@ mod helpers {
 }
 
 pub mod builders {
+    // TODO: Might wanna put this somewhere more appropriate
+    pub mod filelist {
+        include!("builders/filelist.rs");
+    }
+
     pub mod gcc {
         include!("builders/gcc_builder.rs");
+    }
+}
+
+pub mod structs {
+    pub mod solution {
+        include!("structs/solution.rs");
+    }
+
+    pub mod project {
+        include!("structs/project.rs");
+    }
+
+    pub mod dependency {
+        include!("structs/dependency.rs");
+    }
+
+    pub mod target {
+        include!("structs/target.rs");
     }
 }
 
@@ -119,7 +140,7 @@ fn main() {
         Commands::Build(build_args) => {
             Console::set_verbose(build_args.verbose);
             build_action(build_args)
-        },
+        }
 
         Commands::Init(init_args) => init_action(init_args),
         Commands::Version => {

@@ -1,22 +1,9 @@
-use crate::target::{Architecture, Platform};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::path::PathBuf;
 
-#[derive(Deserialize, Serialize)]
-pub struct Solution {
-    pub name: String,
-    pub projects: Vec<Project>,
-}
-
-impl Solution {
-    pub fn new(name: &str, projects: Vec<Project>) -> Self {
-        Solution {
-            name: name.to_string(),
-            projects,
-        }
-    }
-}
+use crate::structs::dependency::Dependency;
+use crate::structs::target::{Architecture, Platform};
 
 #[derive(Deserialize, Serialize, Eq, PartialEq, Clone)]
 pub enum ProjectType {
@@ -34,20 +21,6 @@ impl fmt::Display for ProjectType {
             ProjectType::Executable => write!(f, "Executable"),
             ProjectType::TestSuite => write!(f, "Test Suite (not implemented yet)"),
         }
-    }
-}
-
-// Implemented clone for Dependency to allow duplication when needed.
-// TODO: Find a way to not use that if possible.
-#[derive(Deserialize, Serialize, Clone)]
-pub struct Dependency {
-    pub name: String,
-    pub version: String,
-}
-
-impl Dependency {
-    pub fn new(name: String, version: String) -> Self {
-        Self { name, version }
     }
 }
 

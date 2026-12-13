@@ -8,7 +8,8 @@ use crate::compiler_interfaces::common::Compiler;
 use crate::dependencies::ProjectBuildInputs;
 use crate::helpers::console::Console;
 use crate::helpers::file_tools::{filter_files, find_files, list_files};
-use crate::solution::{Project, ProjectType, Solution};
+use crate::structs::project::{Project, ProjectType};
+use crate::structs::solution::Solution;
 use std::process::{Command, Stdio};
 
 pub struct GccCompiler {
