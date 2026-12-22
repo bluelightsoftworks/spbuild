@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 /// Build inputs computed for a single project.
 #[derive(Clone)]
-pub struct ProjectBuildInputs {
+pub struct BuildInputs {
     /// Local projects that must be built before `project`.
     /// This is transitive and ordered so dependencies appear before dependents.
     pub local_deps_in_order: Vec<Project>,
@@ -31,12 +31,12 @@ pub struct ProjectBuildInputs {
 /// - Adds each local dependencies' project root as an include directory.
 ///
 /// # Returns
-/// A ProjectBuildInputs struct
+/// A BuildInputs struct
 pub fn resolve_dependencies(
     project: &Project,
     solution: &Solution,
     solution_root: &Path,
-) -> Result<ProjectBuildInputs, String> {
+) -> Result<BuildInputs, String> {
     let mut include_dirs: Vec<PathBuf> = Vec::new();
     let mut dep_output_dirs: Vec<PathBuf> = Vec::new();
 
@@ -64,7 +64,7 @@ pub fn resolve_dependencies(
     // External dependencies
     let external_deps_in_order = resolve_external_deps(project, &local_deps_in_order);
 
-    Ok(ProjectBuildInputs {
+    Ok(BuildInputs {
         local_deps_in_order,
         external_deps_in_order,
         include_dirs,

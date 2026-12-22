@@ -12,6 +12,7 @@ projects:
       - x86_64
       - x86
     path: ./alpha/
+    entrypoint: main.cpp
     dependencies:
       - name: ProjectBeta   # a local dependencies
         version: ^2.0.0
@@ -32,6 +33,7 @@ projects:
     target_archs:
       - x86_64
     path: ./beta/
+    entrypoint: main.cpp
     dependencies: [ ]
     additional_includes: [ ]
     additional_static_libs: [ ]

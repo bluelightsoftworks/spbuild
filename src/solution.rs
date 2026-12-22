@@ -59,6 +59,7 @@ pub struct Project {
     pub target_archs: Vec<Architecture>,
     pub target_platforms: Vec<Platform>,
     pub path: PathBuf,
+    pub entrypoint: PathBuf,
     pub dependencies: Vec<Dependency>,
     pub additional_includes: Vec<PathBuf>,
     #[serde(rename = "additional_static_libs", default)]
@@ -79,6 +80,7 @@ impl Project {
         target_archs: Vec<Architecture>,
         target_platforms: Vec<Platform>,
         path: PathBuf,
+        entrypoint: PathBuf, // can be empty for libraries
         dependencies: Vec<Dependency>,
         additional_includes: Vec<PathBuf>,
         additional_libs: Vec<PathBuf>,
@@ -90,6 +92,7 @@ impl Project {
             target_archs,
             target_platforms,
             path,
+            entrypoint,
             dependencies,
             additional_includes,
             additional_libs,

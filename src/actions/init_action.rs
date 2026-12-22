@@ -13,6 +13,7 @@ fn create_project(available_projects: &Vec<Project>) -> Project {
     let archs;
     let path;
     let path_buf;
+    let mut entrypoint = PathBuf::from("");
     let mut deps: Vec<Dependency> = Vec::new();
 
     // Name
@@ -98,6 +99,31 @@ fn create_project(available_projects: &Vec<Project>) -> Project {
         }
     }
 
+    // Entrypoint if Executable
+    if ptype == ProjectType::Executable {
+        match Text::new(
+            format!("Choose the project's entrypoint (default: {})", "main.cpp").as_str(),
+        )
+        .prompt()
+        {
+            Ok(ans) => {
+                if ans.is_empty() {
+                    entrypoint = PathBuf::from("main.cpp");
+                } else {
+                    entrypoint = PathBuf::from(ans);
+                }
+            }
+            Err(_) => {
+                Console::log_fatal_and_exit("An unknown error occurred");
+                exit(1)
+            }
+        }
+    }
+    else {
+        entrypoint = PathBuf::from("lib.cpp"); // default entrypoint for libraries
+    }
+
+
     // Dependency projects
     // Only if there are other projects
     if !available_projects.is_empty() {
@@ -140,6 +166,7 @@ fn create_project(available_projects: &Vec<Project>) -> Project {
         archs,
         platforms,
         path_buf,
+        entrypoint,
         deps,
         vec![],
         vec![],
@@ -154,8 +181,21 @@ fn write_config(sol: Solution, path: PathBuf) -> Result<(), Box<dyn std::error::
 
     for project in sol.projects {
         let project_path = Path::new(&project.path);
+
         Console::log_verbose(format!("Writing directory {}", project_path.display()).as_str());
         std::fs::create_dir_all(project_path)?;
+
+        // Writes a file by default
+        let default_file = if project.project_type == ProjectType::Executable {
+            project_path.join(&project.entrypoint)
+        } else {
+            project_path.join("lib.cpp")
+        };
+
+        Console::log_verbose(
+            format!("Creating default file {}", default_file.display()).as_str(),
+        );
+        std::fs::write(default_file, "// Default file for the project\n")?;
     }
 
     Ok(())
@@ -191,6 +231,7 @@ pub fn init_action(args: InitArgs) {
     }
 
     let mut projects: Vec<Project> = vec![];
+
 
     // Creates as many projects as user wants
     loop {

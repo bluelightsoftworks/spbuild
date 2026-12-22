@@ -72,6 +72,9 @@ systems as of right now
     - `linux`: Linux-based operating systems
     - `macos-25.2`: Apple's macOS with Kernel version 25.2 (Needs additional configuration with osxcross)
 - `path`: The path to the project folder (relative to the solution root)
+- `entrypoint`: The entry point of the project (relative to the project path). This is the file that will be compiled
+  first. If not specified, spbuild will look for a file named `main.cpp` in the project folder
+    This only applies to Executable projects. For library projects, this option is ignored
 - `dependencies`: List of other projects that this project depends on (by name). If a dependency is not found in
   the solution, spbuild will look for it in the package manager (not implemented yet)
     - Each dependency is an object with the following properties:

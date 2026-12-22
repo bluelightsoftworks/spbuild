@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::solution::{Project, Solution};
-use crate::dependencies::ProjectBuildInputs;
+use crate::dependencies::BuildInputs;
 
 /// This is relatively useless as of right now but will be useful once more compilers are added
 pub trait Compiler {
@@ -41,7 +41,7 @@ pub trait Compiler {
         &self,
         project: &Project,
         solution_root: &Path,
-        build_inputs: ProjectBuildInputs,
+        build_inputs: BuildInputs,
     ) -> Result<(), &'static str>;
 
     ///

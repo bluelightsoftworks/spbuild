@@ -47,6 +47,10 @@ pub mod dependencies {
     pub mod online_resolver {
         include!("dependencies/online_resolver.rs");
     }
+
+    mod graph {
+        include!("dependencies/graph/dependency_graph.rs");
+    }
 }
 
 pub mod actions {
