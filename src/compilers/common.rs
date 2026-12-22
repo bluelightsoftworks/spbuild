@@ -1,7 +1,8 @@
 use std::path::{Path, PathBuf};
 
-use crate::solution::{Project, Solution};
-use crate::dependencies::BuildInputs;
+use crate::dependencies::ProjectBuildInputs;
+use crate::structs::project::Project;
+use crate::structs::solution::Solution;
 
 /// This is relatively useless as of right now but will be useful once more compilers are added
 pub trait Compiler {

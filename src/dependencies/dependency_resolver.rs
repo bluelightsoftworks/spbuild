@@ -2,7 +2,8 @@ use crate::dependencies::external_resolver::resolve_additional_include_directori
 use crate::dependencies::external_resolver::resolve_external_deps;
 use crate::dependencies::local_resolver::resolve_local_deps;
 
-use crate::solution::{Project, Solution};
+use crate::structs::project::Project;
+use crate::structs::solution::Solution;
 use pkg_config::Library;
 use std::path::{Path, PathBuf};
 

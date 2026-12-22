@@ -2,7 +2,8 @@ use std::fs::File;
 use std::io::prelude::*;
 
 use crate::InitArgs;
-use crate::solution::{Dependency, Project, ProjectType};
+use crate::structs::dependency::Dependency;
+use crate::structs::project::{Project, ProjectType};
 use inquire::{Confirm, MultiSelect, Select, Text};
 
 /// Creates a Project object interactively

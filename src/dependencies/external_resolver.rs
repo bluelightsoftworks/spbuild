@@ -1,5 +1,6 @@
 use crate::helpers::version_tools::version_check;
-use crate::solution::Project;
+use crate::structs::project::Project;
+
 use pkg_config::{Config, Library};
 use std::path::{Path, PathBuf};
 
