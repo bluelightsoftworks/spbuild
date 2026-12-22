@@ -167,7 +167,7 @@ impl GccCompiler {
         abs_infile_path: &PathBuf,
         abs_output_path: &PathBuf,
         project_dir: &PathBuf,
-        additional_includes: &Vec<PathBuf>,
+        additional_includes: &[PathBuf],
     ) -> Command {
         // Crafts the command base
         let mut command = Command::new(driver);
@@ -203,7 +203,7 @@ impl Compiler for GccCompiler {
         abs_infile_path: &Path,
         abs_output_dir: &Path,
         project_dir: &Path,
-        additional_includes: &Vec<PathBuf>,
+        additional_includes: &[PathBuf],
     ) -> Result<PathBuf, &'static str> {
         Console::log_info(&format!(
             "> Compiling source file: {}",

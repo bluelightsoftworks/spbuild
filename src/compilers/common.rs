@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::dependencies::ProjectBuildInputs;
+use crate::dependencies::BuildInputs;
 use crate::structs::project::Project;
 use crate::structs::solution::Solution;
 
@@ -22,7 +22,7 @@ pub trait Compiler {
         abs_output_path: &Path,
         // Target platform and architecture are managed at compiler level
         project_path: &Path,
-        additional_includes: &Vec<PathBuf>,
+        additional_includes: &[PathBuf],
     ) -> Result<PathBuf, &'static str>;
 
     ///
