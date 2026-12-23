@@ -125,10 +125,6 @@ impl GccBuilder {
         Ok(())
     }
 
-    fn generate_build_filelists(&self) -> Result<(), CompileFileList> {
-        todo!();
-    }
-
     /// Runs pre-build checks and preparation
     fn pre_build(&self) -> Result<(), String> {
         // validate target arch/plat

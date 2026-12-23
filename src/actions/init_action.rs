@@ -4,12 +4,14 @@ use std::io::prelude::*;
 use crate::InitArgs;
 use crate::structs::dependency::Dependency;
 use crate::structs::project::{Project, ProjectType};
+use crate::structs::target::CppVersion::{Cpp14, Cpp17, Cpp20, Cpp23};
 use inquire::{Confirm, MultiSelect, Select, Text};
 
 /// Creates a Project object interactively
 fn create_project(available_projects: &Vec<Project>) -> Project {
     let name: String;
     let ptype;
+    let cpp_version;
     let platforms;
     let archs;
     let path;
@@ -119,11 +121,38 @@ fn create_project(available_projects: &Vec<Project>) -> Project {
                 exit(1)
             }
         }
-    }
-    else {
+    } else {
         entrypoint = PathBuf::from("lib.cpp"); // default entrypoint for libraries
     }
 
+    // Specific CPP version
+    match Select::new(
+        "Choose the project's C++ standard version",
+        vec!["C++14", "C++17", "C++20", "C++23"],
+    )
+    .prompt()
+    {
+        Ok("C++14") => {
+            cpp_version = Cpp14;
+        }
+        Ok("C++17") => {
+            cpp_version = Cpp17;
+        }
+        Ok("C++20") => {
+            cpp_version = Cpp20;
+        }
+        Ok("C++23") => {
+            cpp_version = Cpp23;
+        }
+        Ok(_) => {
+            Console::log_fatal_and_exit("Invalid C++ version selected. An error occurred");
+            exit(1)
+        }
+        Err(_) => {
+            Console::log_fatal_and_exit("An unknown error occurred");
+            exit(1)
+        }
+    }
 
     // Dependency projects
     // Only if there are other projects
@@ -164,6 +193,7 @@ fn create_project(available_projects: &Vec<Project>) -> Project {
         name.as_str(),
         "0.0.1",
         ptype,
+        cpp_version,
         archs,
         platforms,
         path_buf,
@@ -193,9 +223,7 @@ fn write_config(sol: Solution, path: PathBuf) -> Result<(), Box<dyn std::error::
             project_path.join("lib.cpp")
         };
 
-        Console::log_verbose(
-            format!("Creating default file {}", default_file.display()).as_str(),
-        );
+        Console::log_verbose(format!("Creating default file {}", default_file.display()).as_str());
         std::fs::write(default_file, "// Default file for the project\n")?;
     }
 
@@ -232,7 +260,6 @@ pub fn init_action(args: InitArgs) {
     }
 
     let mut projects: Vec<Project> = vec![];
-
 
     // Creates as many projects as user wants
     loop {

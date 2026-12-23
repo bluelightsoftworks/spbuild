@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use crate::dependencies::BuildInputs;
 use crate::structs::project::Project;
 use crate::structs::solution::Solution;
+use crate::structs::target::CppVersion;
 
 /// This is relatively useless as of right now but will be useful once more compilers are added
 pub trait Compiler {
@@ -18,6 +19,7 @@ pub trait Compiler {
     ///
     fn compile_file(
         &self,
+        cpp_version: CppVersion,
         abs_infile_path: &Path,
         abs_output_path: &Path,
         // Target platform and architecture are managed at compiler level

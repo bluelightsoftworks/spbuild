@@ -3,9 +3,9 @@ use std::fmt;
 use std::path::PathBuf;
 
 use crate::structs::dependency::Dependency;
-use crate::structs::target::{Architecture, Platform};
+use crate::structs::target::{Architecture, CppVersion, Platform};
 
-#[derive(Deserialize, Serialize, Eq, PartialEq, Clone)]
+#[derive(Deserialize, Serialize, Eq, PartialEq, Clone, Debug)]
 pub enum ProjectType {
     StaticLib,
     DynamicLib,
@@ -24,11 +24,12 @@ impl fmt::Display for ProjectType {
     }
 }
 
-#[derive(Deserialize, Serialize, Clone)]
+#[derive(Deserialize, Serialize, Clone, Debug)]
 pub struct Project {
-    pub name: String,
+    pub name: String, // Primary key. Must be unique
     pub version: String,
     pub project_type: ProjectType,
+    pub cpp_version: CppVersion,
     pub target_archs: Vec<Architecture>,
     pub target_platforms: Vec<Platform>,
     pub path: PathBuf,
@@ -50,6 +51,7 @@ impl Project {
         name: &str,
         version: &str,
         project_type: ProjectType,
+        cpp_version: CppVersion,
         target_archs: Vec<Architecture>,
         target_platforms: Vec<Platform>,
         path: PathBuf,
@@ -58,10 +60,11 @@ impl Project {
         additional_includes: Vec<PathBuf>,
         additional_libs: Vec<PathBuf>,
     ) -> Self {
-        Project {
+        Self {
             name: name.to_string(),
             version: version.to_string(),
             project_type,
+            cpp_version,
             target_archs,
             target_platforms,
             path,

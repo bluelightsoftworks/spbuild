@@ -26,7 +26,7 @@ mod helpers {
 pub mod builders {
     // TODO: Might wanna put this somewhere more appropriate
     pub mod filelist {
-        include!("builders/filelist.rs");
+        include!("builders/build_graph.rs");
     }
 
     pub mod gcc {
@@ -56,21 +56,36 @@ pub mod dependencies {
     include!("dependencies/dependency_resolver.rs");
 
     pub mod local_resolver {
-        include!("dependencies/local_resolver.rs");
+        include!("dependencies/resolvers/local.rs");
     }
 
     pub mod external_resolver {
         use crate::helpers::console::Console;
 
-        include!("dependencies/external_resolver.rs");
+        include!("dependencies/resolvers/external.rs");
     }
 
     pub mod online_resolver {
-        include!("dependencies/online_resolver.rs");
+        include!("dependencies/resolvers/online.rs");
     }
 
-    mod graph {
-        include!("dependencies/graph/dependency_graph.rs");
+    pub mod dt {
+
+        pub mod common {
+            include!("dependencies/dt/common.rs");
+        }
+
+        pub mod proj_dt {
+            include!("dependencies/dt/proj_dt.rs");
+        }
+
+        pub mod sol_dt {
+            include!("dependencies/dt/sol_dt.rs");
+        }
+
+        pub mod file_dt {
+            include!("dependencies/dt/file_dt.rs");
+        }
     }
 }
 

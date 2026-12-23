@@ -11,6 +11,7 @@ categories = [
     "command-line-utilities",
     "development-tools",
 ]
+exclude = ["docs", "mkdocs.yml", ".github", "assets", "example_solution"]
 
 [[bin]]
 name = "sp"
@@ -26,4 +27,5 @@ strum_macros = "0.28.0"
 inquire = "0.9.5"
 pkg-config = "0.3.34"
 petgraph = "0.8.3"
+twox-hash = "2.1.5"
 # Will be used for later releases twox-hash = "2.1.2"

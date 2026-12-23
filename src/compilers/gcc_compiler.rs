@@ -10,6 +10,7 @@ use crate::helpers::console::Console;
 use crate::helpers::file_tools::{filter_files, find_files, list_files};
 use crate::structs::project::{Project, ProjectType};
 use crate::structs::solution::Solution;
+use crate::structs::target::CppVersion;
 use std::process::{Command, Stdio};
 
 pub struct GccCompiler {
@@ -164,6 +165,7 @@ impl GccCompiler {
     fn create_compile_command(
         driver: &str,
         is32bit: bool,
+        cpp_version: CppVersion,
         abs_infile_path: &PathBuf,
         abs_output_path: &PathBuf,
         project_dir: &PathBuf,
@@ -200,6 +202,7 @@ impl GccCompiler {
 impl Compiler for GccCompiler {
     fn compile_file(
         &self,
+        cpp_version: CppVersion,
         abs_infile_path: &Path,
         abs_output_dir: &Path,
         project_dir: &Path,
@@ -244,6 +247,7 @@ impl Compiler for GccCompiler {
         let mut command = Self::create_compile_command(
             driver,
             self.is32bit,
+            cpp_version,
             &abs_infile_path.to_path_buf(),
             &abs_output_path,
             &project_dir.to_path_buf(),
@@ -363,8 +367,9 @@ impl Compiler for GccCompiler {
 
             let _compiled_file = self
                 .compile_file(
+                    project.cpp_version.clone(),
                     &abs_source_file,
-                    &abs_artifacts_dir,
+                    abs_artifacts_dir,
                     &project.path,
                     &build_inputs.include_dirs,
                 )

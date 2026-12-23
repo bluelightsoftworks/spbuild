@@ -4,6 +4,25 @@ use std::str::FromStr;
 use strum_macros::EnumString;
 
 #[derive(Deserialize, Serialize, Clone, PartialEq, EnumString, Debug)]
+pub enum CppVersion {
+    #[serde(rename = "11")]
+    #[strum(serialize = "11")]
+    Cpp11,
+    #[serde(rename = "14")]
+    #[strum(serialize = "14")]
+    Cpp14,
+    #[serde(rename = "17")]
+    #[strum(serialize = "17")]
+    Cpp17,
+    #[serde(rename = "20")]
+    #[strum(serialize = "20")]
+    Cpp20,
+    #[serde(rename = "23")]
+    #[strum(serialize = "23")]
+    Cpp23,
+}
+
+#[derive(Deserialize, Serialize, Clone, PartialEq, EnumString, Debug)]
 pub enum Architecture {
     #[serde(rename = "x86")]
     #[strum(serialize = "x86")]
@@ -86,6 +105,17 @@ impl fmt::Display for Platform {
     }
 }
 
+impl PartialEq<Platform> for &Platform {
+    fn eq(&self, other: &Platform) -> bool {
+        matches!(
+            (self, other),
+            (Platform::Win, Platform::Win)
+                | (Platform::Linux, Platform::Linux)
+                | (Platform::MacOS252, Platform::MacOS252)
+        )
+    }
+}
+
 impl Platform {
     pub fn new(platform_str: &str) -> Result<Self, String> {
         Platform::from_str(platform_str)
@@ -102,11 +132,14 @@ impl Platform {
     }
 }
 
-impl PartialEq<Platform> for &Platform {
-    fn eq(&self, other: &Platform) -> bool {
-        matches!((self, other), 
-            (Platform::Win, Platform::Win) |
-            (Platform::Linux, Platform::Linux) | 
-            (Platform::MacOS252, Platform::MacOS252))
+impl fmt::Display for CppVersion {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            CppVersion::Cpp11 => write!(f, "C++11"),
+            CppVersion::Cpp14 => write!(f, "C++14"),
+            CppVersion::Cpp17 => write!(f, "C++17"),
+            CppVersion::Cpp20 => write!(f, "C++20"),
+            CppVersion::Cpp23 => write!(f, "C++23"),
+        }
     }
 }
