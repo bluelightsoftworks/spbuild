@@ -14,12 +14,11 @@ projects:
     path: ./alpha/
     entrypoint: main.cpp
     dependencies:
-      - name: ProjectBeta   # a local dependencies
+      - name: ProjectBeta   # local dependency
         version: ^2.0.0
-      - name: glfw3         # an external dependencies
+      - name: glfw3         # external dependency
         version: ~3.5.0
-      #- name: libraryB        # just an example of a dependencies with another version constraint
-      #  version: ~1.5.0
+      # - name: libraryB    # example: ~1.5.0
     additional_includes: [ ]
     additional_static_libs: [ ]
 

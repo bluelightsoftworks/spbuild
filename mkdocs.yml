@@ -1,0 +1,18 @@
+site_name: spbuild
+plugins:
+  - search
+  - mermaid2
+
+nav:
+  - Home: index.md
+  - Get Started:
+      - Get Started: get_started/get_started.md
+      - Installation: get_started/installation.md
+      - Using sp: get_started/using_sp.md
+  - Usage:
+      - Configuration Reference: usage/config_ref.md
+
+  - How it works:
+      - Source, headers, dependencies: how_it_works/dependency_tree.md
+      - Build process: how_it_works/execution_flow.md
+theme: readthedocs
